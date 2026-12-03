@@ -8,6 +8,13 @@ public web and need to tell the difference between *"the page said no"* and
 you do with the content: it validates targets, guards transports, observes
 rendered pages, selects verbatim passages, and runs declarative source recipes.
 
+
+## Demo Video
+
+[![Watch evidence-web demo](assets/demo-poster.png)](assets/demo.mp4)
+
+*[Watch the 18-second demo video (MP4)](assets/demo.mp4)*
+
 ## The problem: four ways a 200 lies to you
 
 An agent that fetches pages and trusts the result will, sooner or later, present

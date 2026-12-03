@@ -392,12 +392,12 @@ def extract_html_from_warc_payload(
 def detect_html_encoding(body: bytes, headers: dict[str, str]) -> str:
     """Pick a charset from the Content-Type header or a ``<meta>`` tag."""
     header_value = headers.get("content-type", "")
-    match = _CHARSET_HEADER_RE.search(header_value)
-    if match:
-        return match.group(1).lower()
-    match = _META_CHARSET_RE.search(body[:4096])
-    if match:
-        return match.group(1).decode("ascii", errors="replace").lower()
+    header_match = _CHARSET_HEADER_RE.search(header_value)
+    if header_match:
+        return header_match.group(1).lower()
+    body_match = _META_CHARSET_RE.search(body[:4096])
+    if body_match:
+        return body_match.group(1).decode("ascii", errors="replace").lower()
     return "utf-8"
 
 

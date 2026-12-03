@@ -41,6 +41,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Literal, cast
 from urllib.parse import urlsplit, urlunsplit
 
 from .url_safety import UnsafeUrlError, validate_and_resolve
@@ -218,10 +219,14 @@ def _run_fetch(request: dict) -> dict:
                 formatted = [
                     f"[{addr}]" if ":" in str(addr) else str(addr) for addr in addresses
                 ]
-                session.curl_options[CurlOpt.RESOLVE] = [
+                # curl_cffi declares ``curl_options`` as ``dict[CurlOpt, str]``, but
+                # libcurl's CURLOPT_RESOLVE takes a list of "host:port:addr" entries and
+                # ``setopt`` accepts it. Widen only this assignment to match the runtime.
+                curl_options = cast("dict[CurlOpt, object]", session.curl_options)
+                curl_options[CurlOpt.RESOLVE] = [
                     f"{hostname}:{int(port)}:{','.join(formatted)}"
                 ]
-            kwargs: dict[str, object] = {
+            kwargs: dict[str, Any] = {
                 "timeout": timeout,
                 "allow_redirects": follow_redirects,
             }
@@ -260,7 +265,7 @@ def _run_fetch(request: dict) -> dict:
         port=int(port) if port else None,
         addresses=list(addresses) if addresses else None,
     )
-    client_kwargs: dict[str, object] = {"timeout": timeout, "follow_redirects": follow_redirects}
+    client_kwargs: dict[str, Any] = {"timeout": timeout, "follow_redirects": follow_redirects}
     if out_headers:
         client_kwargs["headers"] = out_headers
     if json_body is not None:
@@ -268,13 +273,13 @@ def _run_fetch(request: dict) -> dict:
     if extensions:
         client_kwargs["extensions"] = extensions
     with httpx.Client() as client:
-        response = client.request(method, pinned_url, **client_kwargs)
-    text, truncated = _truncate_text(response.text, max_bytes)
+        httpx_response = client.request(method, pinned_url, **client_kwargs)
+    text, truncated = _truncate_text(httpx_response.text, max_bytes)
     return {
-        "status": int(response.status_code),
-        "headers": {str(k): str(v) for k, v in dict(response.headers).items()},
+        "status": int(httpx_response.status_code),
+        "headers": {str(k): str(v) for k, v in dict(httpx_response.headers).items()},
         "text": text,
-        "final_url": str(response.url),
+        "final_url": str(httpx_response.url),
         "backend": backend,
         "elapsed_ms": (time.monotonic() - started) * 1000.0,
         "truncated": truncated,
@@ -681,7 +686,7 @@ class TlsPool:
     def __enter__(self) -> TlsPool:
         return self
 
-    def __exit__(self, *exc: object) -> bool:
+    def __exit__(self, *exc: object) -> Literal[False]:
         self.close()
         return False
 

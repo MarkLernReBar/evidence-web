@@ -19,13 +19,16 @@ dependencies = [
 [project.optional-dependencies]
 tls = ["curl_cffi"]
 browser = ["playwright"]
-dev = ["pytest>=8.0", "ruff>=0.6.0"]
+dev = ["pytest>=8.0", "ruff>=0.6.0", "mypy>=1.10"]
 
 [project.scripts]
 evidence-web = "evidence_web.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+evidence_web = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

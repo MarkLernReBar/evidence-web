@@ -154,7 +154,7 @@ def cmd_run_recipe(args: argparse.Namespace) -> int:
             return EXIT_USAGE
         response = _fixture_response(fixture)
 
-        def fetch(  # type: ignore[misc]
+        def fetch(
             url: str,
             *,
             method: str = "GET",

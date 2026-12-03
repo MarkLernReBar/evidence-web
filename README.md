@@ -82,6 +82,27 @@ declarative recipe with a homonym rejection, a budget reservation, and a real
 subprocess TLS-pool fetch against a local `http.server` — all with no external
 network.
 
+## Architecture
+
+Every fetch travels the same path: validate and pin the target first, observe
+or fetch it through a guarded transport, decide whether the response is even
+usable, and only then extract evidence. Each stage refuses rather than passing a
+bad result downstream.
+
+```mermaid
+flowchart LR
+    URL(["URL"]) --> SAFETY["url_safety<br/>SSRF + DNS pin"]
+    SAFETY --> TRANSPORT{"transport"}
+    TRANSPORT --> TLS["tls_pool<br/>curl_cffi / httpx"]
+    TRANSPORT --> AX["ax_observe<br/>CDP a11y + DOM"]
+    TLS --> GUARD["serp_guard<br/>challenge vs empty"]
+    AX --> GUARD
+    GUARD --> EVIDENCE{"evidence"}
+    EVIDENCE --> PASSAGES["passage_select"]
+    EVIDENCE --> RECIPES["recipe_runner"]
+    EVIDENCE --> CDX["cdx_fallback"]
+```
+
 ## Module guide
 
 | Module | What it makes honest |

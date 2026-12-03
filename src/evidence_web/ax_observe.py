@@ -355,11 +355,12 @@ def parse_dom_snapshot(snapshot: Any) -> dict[int, DomSnapshotNodeInfo]:
     if not isinstance(result, Mapping):
         return {}
     documents = result.get("documents") or []
+    top_strings = result.get("strings") or []
     out: dict[int, DomSnapshotNodeInfo] = {}
     for document in documents:
         if not isinstance(document, Mapping):
             continue
-        strings = document.get("strings") or []
+        strings = document.get("strings") or top_strings
         nodes = document.get("nodes") or {}
         if not isinstance(nodes, Mapping):
             continue

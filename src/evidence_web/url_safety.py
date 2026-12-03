@@ -26,6 +26,7 @@ import ipaddress
 import socket
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -215,6 +216,7 @@ def validate_and_resolve(
     """Validate syntax, resolve the hostname, and return a pinned-ready target."""
     hostname, port, scheme = validate_url_syntax(url)
     literal = _parse_literal(hostname)
+    addresses: tuple[str, ...]
     if literal is not None:
         addresses = (_require_global_address(str(literal)),)
     else:
@@ -261,7 +263,7 @@ def pin_target(target: ValidatedTarget, *, address: str | None = None) -> Pinned
     return PinnedRequest(url=pinned_url, headers=headers, extensions=extensions)
 
 
-def _client_supports_extensions(fn: object) -> bool:
+def _client_supports_extensions(fn: Callable[..., Any]) -> bool:
     import inspect
 
     try:
@@ -280,8 +282,8 @@ def prepare_pinned_kwargs(
     headers: dict[str, str] | None = None,
     timeout: float | None = None,
     follow_redirects: bool = False,
-    client_fn: object | None = None,
-) -> tuple[str, dict[str, object]]:
+    client_fn: Callable[..., Any] | None = None,
+) -> tuple[str, dict[str, Any]]:
     """Build the URL and keyword arguments for a pinned ``httpx`` request.
 
     ``httpx`` gained ``extensions`` support for TLS SNI at different versions,
@@ -294,7 +296,7 @@ def prepare_pinned_kwargs(
     for name, value in pinned.headers.items():
         if not any(existing.lower() == name.lower() for existing in request_headers):
             request_headers[name] = value
-    kwargs: dict[str, object] = {"follow_redirects": bool(follow_redirects)}
+    kwargs: dict[str, Any] = {"follow_redirects": bool(follow_redirects)}
     if timeout is not None:
         kwargs["timeout"] = float(timeout)
     if request_headers:
@@ -358,7 +360,7 @@ def safe_get(
                 client_fn=http_client.get,
             )
             try:
-                response = http_client.get(pinned_url, **kwargs)  # type: ignore[arg-type]
+                response = http_client.get(pinned_url, **kwargs)
             except httpx.HTTPError as exc:
                 return FetchOutcome(
                     url=current,

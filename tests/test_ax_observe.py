@@ -7,6 +7,7 @@ import asyncio
 import pytest
 
 from evidence_web.ax_observe import (
+    AxPageObservation,
     ObservationRequest,
     RenderState,
     SuspiciousControlError,
@@ -111,6 +112,39 @@ def test_parse_dom_snapshot_handles_a_shared_attribute_table() -> None:
 def test_parse_dom_snapshot_handles_a_missing_payload() -> None:
     assert parse_dom_snapshot(None) == {}
     assert parse_dom_snapshot({"documents": []}) == {}
+
+
+def test_parse_dom_snapshot_resolves_top_level_strings() -> None:
+    """The CDP snapshot carries its string table beside ``documents``.
+
+    Playwright's ``CDPSession.send`` returns the result object directly, so the
+    string table is a top-level key and the per-document ``strings`` key is
+    absent. Reusing the old ``document.get("strings")`` read would resolve every
+    name and attribute to an empty string.
+    """
+    documents = [
+        {
+            "nodes": {
+                "backendNodeId": [7],
+                "nodeName": [0],
+                "nodeValue": [0],
+                "attributes": [1, 2],
+            }
+        }
+    ]
+    strings = ["input", "type", "text"]
+    for payload in ({"strings": strings, "documents": documents},
+                    {"result": {"strings": strings, "documents": documents}}):
+        dom = parse_dom_snapshot(payload)
+        assert set(dom) == {7}
+        assert dom[7].node_name == "input"
+        assert dom[7].attributes == {"type": "text"}
+
+    precedence = {
+        "strings": ["outer"],
+        "documents": [{"strings": ["inner"], "nodes": {"backendNodeId": [1], "nodeName": [0]}}],
+    }
+    assert parse_dom_snapshot(precedence)[1].node_name == "inner"
 
 
 def test_build_ax_observation_combines_sources() -> None:
@@ -256,3 +290,46 @@ def test_observe_page_collects_and_detaches() -> None:
     assert observation.title == "Fake Page"
     assert observation.url == "https://x.test/page"
     assert page.context._session.detached
+
+
+def test_observe_page_and_find_search_controls_with_real_chromium(
+    local_http_server: str,
+    chromium_executable: str,
+) -> None:
+    """Drive a real Chromium over CDP against a local page.
+
+    Runs whenever a local Chromium binary is present (the ``chromium_executable``
+    fixture skips only a host that has none). It proves the whole path:
+    ``observe_page`` opens a CDP session, the accessibility tree and DOM snapshot
+    resolve through the top-level string table, and ``find_search_controls``
+    selects the real search input and submit button.
+    """
+    async_api = pytest.importorskip("playwright.async_api")
+    page_url = f"{local_http_server}/search.html"
+
+    async def _drive() -> AxPageObservation:
+        async with async_api.async_playwright() as playwright:
+            browser = await playwright.chromium.launch(
+                headless=True, executable_path=chromium_executable
+            )
+            try:
+                page = await browser.new_page()
+                await page.goto(page_url, wait_until="load")
+                return await observe_page(page, ObservationRequest(url=page.url))
+            finally:
+                await browser.close()
+
+    observation = asyncio.run(_drive())
+    assert observation.title == "Registry Search"
+    assert observation.render.render_complete
+    assert observation.nodes
+    assert observation.dom_nodes
+
+    controls = find_search_controls(observation)
+    assert controls.usable
+    assert controls.confidence == "high"
+    assert controls.search_input is not None
+    assert controls.search_input.role in {"searchbox", "textbox", "combobox"}
+    assert "search" in controls.search_input.name.lower()
+    assert controls.submit_button is not None
+    assert controls.state_filter is not None

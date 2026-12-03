@@ -35,9 +35,9 @@ verified fact from a guess.
 ## Install
 
 ```sh
-pip install evidence-web              # core: validation, guard, passages, recipes
-pip install "evidence-web[tls]"       # + curl_cffi for browser-TLS impersonation
-pip install "evidence-web[browser]"   # + playwright for live page observation
+pip install "git+https://github.com/MarkLernReBar/evidence-web.git"
+pip install "evidence-web[tls] @ git+https://github.com/MarkLernReBar/evidence-web.git"
+pip install "evidence-web[browser] @ git+https://github.com/MarkLernReBar/evidence-web.git"
 ```
 
 Python 3.11 or newer.
@@ -59,11 +59,13 @@ pinned = pin_target(target)      # connects to the IP, keeps Host + TLS SNI
 print(pinned.url, pinned.headers)  # https://93.184.216.34/providers {'Host': 'example.org'}
 
 # 2. Never treat a zero-result 200 as an empty page unless it proved itself.
+body = '<html><body><div id="empty-state">No records</div></body></html>'
 assessment = assess_transport("registry", 200, body, parsed_items=0)
-if assessment.verdict != "ok":
-    raise RuntimeError(f"untrusted response: {assessment.verdict} ({assessment.reason})")
+# Unknown engine with 0 parsed items fails closed as "unverified_empty"
+assert assessment.verdict == "unverified_empty"
 
 # 3. Split a page into verbatim blocks and answer a question from them.
+html = "<html><body><h1>Acme Co</h1><p>Phone: (214) 555-1212</p></body></html>"
 document = parse_structured_blocks(html, "html")
 selection = select_passages(document.blocks, "phone number", max_tokens=800)
 print(selection.text())

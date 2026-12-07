@@ -165,7 +165,7 @@ This repository belongs to **Layer 1. Honest perception, prospect intelligence, 
 
 | Repository | Mechanical guarantee |
 | --- | --- |
-| [prospect-engine](https://github.com/MarkLernReBar/prospect-engine) | Provider-agnostic B2B prospect research and enrichment plugin for Claude, Codex, Cursor, and Antigravity (8 skills, 10 MCP tools) |
+| [openprospect](https://github.com/MarkLernReBar/openprospect) | Open-source, provider-agnostic B2B prospect research and enrichment plugin for Claude Code, Codex, Cursor, and Antigravity (8 skills, 10 MCP tools) |
 | [domain-footprint-probe](https://github.com/MarkLernReBar/domain-footprint-probe) | Zero-LLM operational software fingerprinter, static-plus-XHR inventory counter, zero-eval recipe compiler, and public registry clients |
 | [localcrawl](https://github.com/MarkLernReBar/localcrawl) | Self-hosted, SSRF-hardened Firecrawl-compatible API, CLI, Python SDK, and MCP server |
 | [conformal-discovery-bandit](https://github.com/MarkLernReBar/conformal-discovery-bandit) | Cold-start conformal threshold calibrator, 4-channel SPRT discovery bandit, and ground-truth-free decision-drift ledger |
